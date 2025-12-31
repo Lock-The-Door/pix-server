@@ -81,7 +81,7 @@
     useRoutingFeatures = "server";
     permitCertUid = "caddy";
     extraUpFlags =
-      [ "--advertise-exit-node" "--exit-node-allow-lan-access" "--ssh" "--qr" ];
+      [ "--advertise-exit-node" "--advertise-routes=192.168.120.0/29" "--ssh" "--qr" ];
   };
   fileSystems."/var/lib/tailscale" = {
     depends = [ "/data" ];
