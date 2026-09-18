@@ -1,12 +1,21 @@
-{ id, name, internalPort, hostPort, containerConfig, dataMountPoint, secretsPath
-, extraBindMounts, stateVersion, lib, ... }: {
-  bindmountName = dataMountPoint ? name;
+{ lib, id, name, portMapping, containerConfig, dataMountPoint, secretsPath
+, extraBindMounts, stateVersion, ... }:
+let
+  # bindmountName = dataMountPoint ? name;
 
-  services.caddy.virtualHosts."pix.pug-squeaker.ts.net:${hostPort}" = {
-    extraConfig = "reverse_proxy 192.168.67.100:${internalPort}";
-  };
-  networking.firewall.allowedTCPPorts = [ 8024 ];
+  portMappingConfigs = lib.mapAttrs' (internalPort: hostPort: {
+    services.caddy.virtualHosts."pix.pug-squeaker.ts.net:${hostPort}" = {
+      extraConfig = "reverse_proxy 192.168.67.100:${internalPort}";
+    };
+    networking.firewall.allowedTCPPorts = [ hostPort ];
+  }) portMapping;
+in {
+  inherit portMappingConfigs;
 
+  systemd.tmpfiles.rules = [
+    # Type Path              Mode  User Group Age Argument
+    "d     /data/${name}  0700  root root  -   -"
+  ];
   containers.${name} = {
     # Default container options
     autoStart = true;
@@ -19,7 +28,8 @@
 
     config = { ... }:
       {
-        networking.firewall.allowedTCPPorts = [ internalPort ];
+        networking.firewall.allowedTCPPorts =
+          [ builtins.attrNames portMapping ];
       } // containerConfig;
 
     bindMounts = {
