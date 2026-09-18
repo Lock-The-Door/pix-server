@@ -1,9 +1,9 @@
-{
+{ device ? "/dev/mmcblk0", bootMount ? "/boot/firmware", }: {
   disko.devices = {
     disk = {
       primary = {
         type = "disk";
-        device = "/dev/mmcblk0";
+        device = device;
         content = {
           type = "gpt";
           partitions = {
@@ -15,7 +15,7 @@
               content = {
                 type = "filesystem";
                 format = "vfat";
-                mountpoint = "/boot/firmware";
+                mountpoint = bootMount;
                 mountOptions = [ "umask=0077" ];
               };
             };
@@ -28,37 +28,30 @@
                 # unless their parent is mounted
                 subvolumes = {
                   # System mounts
-                  "/rootfs" = {
+                  "@" = {
                     mountOptions = [ "compress=lzo" "noatime" ];
                     mountpoint = "/";
                   };
-                  "/nix" = {
+                  "@nix" = {
                     mountOptions = [ "compress=lzo" "noatime" ];
                     mountpoint = "/nix";
                   };
                   # OS config mount
-                  "/nixos" = {
+                  "@nixos" = {
                     mountOptions = [ "compress=lzo" ];
                     mountpoint = "/etc/nixos";
                   };
                   # Data mounts
-                  "/home" = {
+                  "@home" = {
                     mountOptions = [ "compress=lzo" ];
                     mountpoint = "/home";
                   };
-                  "/data" = {
+                  "@data" = {
                     mountOptions = [ "compress=lzo" ];
                     mountpoint = "/data";
                   };
-                  "/data/tailscale" = { };
-                  "/data/technitium" = { };
-                  "/data/vikunja" = { };
-                  "/data/vencloud" = { };
-                  "/data/wakapi" = { };
-                  "/data/firefly-iii" = { };
-                  "/data/joplin-server" = { mountOptions = [ "umask=0660" ]; };
                   # Subvolume for the swapfile
-                  "/swap" = {
+                  "@swap" = {
                     mountpoint = "/.swap";
                     mountOptions = [ "compress=lzo" "noatime" ];
                     swap = { swapfile.size = "8G"; };

@@ -8,7 +8,7 @@
   imports = [
     ./services/technitium.nix
     ./services/vikunja.nix # 0
-    ./services/vencloud.nix # 1
+    # ./services/vencloud.nix # 1
     ./services/wakapi.nix # 2
     ./services/firefly-iii.nix # 3
     ./services/restic-server.nix # 4
@@ -40,7 +40,7 @@
 
   # Enable sound.
   services.pipewire = {
-    enable = true;
+    enable = false;
     pulse.enable = true;
   };
 
@@ -50,7 +50,7 @@
     description = "Jonathan";
     extraGroups = [ "wheel" ]; # Enable ‘sudo’ for the user.
     hashedPassword =
-      "$y$j9T$a50mifrxV5oU9iX2hRck1/$97yzt0kTnORzQQTbv4bc0SmLWK1YNPB38dzgDcV2e81";
+      "$y$j9T$qHZmslZVhoORn5iuvAD0j.$nqZNHSyY6Qfw426.ZK91TJtD9MhDRmeuH6S.3La0ZA9";
   };
   users.mutableUsers = false;
 
@@ -59,9 +59,25 @@
   environment.systemPackages = with pkgs; [ vim croc git disko nmap ];
 
   # Nix configuration
-  nix.settings = {
-    extra-experimental-features = [ "nix-command" "flakes" ];
-    accept-flake-config = true;
+  nix = {
+    # 1. Automatic Garbage Collection
+    gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 14d";
+    };
+
+    # 2. Store Deduplication (Pick Option A or B below)
+    # Option A: Periodic timer (Recommended for low-power SBCs / SD cards)
+    optimise = {
+      automatic = true;
+      dates = [ "weekly" ];
+    };
+
+    settings = {
+      extra-experimental-features = [ "nix-command" "flakes" ];
+      accept-flake-config = true;
+    };
   };
 
   # Some programs need SUID wrappers, can be configured further or are
@@ -80,8 +96,14 @@
     authKeyFile = "/etc/nixos/auth/tailscale";
     useRoutingFeatures = "server";
     permitCertUid = "caddy";
-    extraUpFlags =
-      [ "--advertise-exit-node" "--advertise-routes=192.168.120.64/27" "--ssh" "--qr" ];
+    extraUpFlags = [
+    	"--accept-dns=false"
+     	"--relay-server-port 41640"
+      "--advertise-exit-node"
+      "--advertise-routes=192.168.120.64/27"
+      "--ssh"
+      "--qr"
+    ];
   };
   fileSystems."/var/lib/tailscale" = {
     depends = [ "/data" ];
@@ -95,9 +117,6 @@
     internalInterfaces = [ "ve-+" ];
     externalInterface = "end0";
   };
-
-  # Enable the OpenSSH daemon.
-  # services.openssh.enable = true;
 
   # This option defines the first version of NixOS you have installed on this particular machine,
   # and is used to maintain compatibility with application data (e.g. databases) created on older NixOS versions.

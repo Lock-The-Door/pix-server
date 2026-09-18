@@ -2,43 +2,30 @@
   description = "My NixOS Server Configuration for a Raspberry Pi 5";
 
   inputs = {
-    nixpkgs.url = "nixpkgs/nixos-25.11";
-    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/main";
-    nixos-raspberrypi.inputs.nixpkgs.url =
-      "github:nvmd/nixpkgs/modules-with-keys-25.11";
-    disko.url = "github:nix-community/disko";
-    disko.inputs.nixpkgs.follows = "nixpkgs";
+    nixpkgs.url = "nixpkgs/nixos-unstable";
+    nixos-hardware = {
+      url = "nixos-hardware/master";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-    vencloud.url = "path:./pkgs/vencloud";
-    vencloud.inputs.nixpkgs.follows = "nixpkgs";
+    # vencloud.url = "path:./pkgs/vencloud";
+    # vencloud.inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  # Optional: Binary cache for the flake
-  nixConfig = {
-    extra-substituters = [ "https://nixos-raspberrypi.cachix.org" ];
-    extra-trusted-public-keys = [
-      "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
-    ];
-  };
-
-  outputs = { nixpkgs, disko, nixos-raspberrypi, ... }@inputs: {
+  outputs = { nixpkgs, disko, nixos-hardware, ... }: {
     nixosConfigurations = {
-      pix = nixos-raspberrypi.lib.nixosSystemFull {
-        specialArgs = inputs;
+      pix = nixpkgs.lib.nixosSystem {
+        system = "aarch64-linux";
         modules = [
-          ({ nixos-raspberrypi, ... }: {
-            imports = with nixos-raspberrypi.nixosModules; [
-              # Hardware configuration
-              raspberry-pi-5.base
-              raspberry-pi-5.page-size-16k
-              raspberry-pi-5.bluetooth
-            ];
-            boot.loader.raspberryPi.bootloader = "kernel";
-          })
-
           ./configuration.nix
+          nixos-hardware.nixosModules.raspberry-pi-5
+
           disko.nixosModules.disko
-          ./disko-config.nix
+          (import ./disko-config.nix)
         ];
       };
       pix-x86 = nixpkgs.lib.nixosSystem {
@@ -47,7 +34,10 @@
           ./hardware-configuration.nix
           ./configuration.nix
           disko.nixosModules.disko
-          ./disko-config-efi.nix
+          (import ./disko-config.nix {
+            device = "/dev/vda";
+            bootMount = "/boot/EFI";
+          })
 
           ({ pkgs, ... }: {
             # Use the systemd-boot EFI boot loader.
