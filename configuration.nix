@@ -7,19 +7,18 @@
 {
   imports = [
     ./services/technitium.nix
-    ./services/vikunja.nix # 0
-    ./services/vencloud.nix # 1
-    ./services/wakapi.nix # 2
-    ./services/firefly-iii.nix # 3
-    ./services/restic-server.nix # 4
+    # ./services/vikunja.nix # 0
+    # ./services/vencloud.nix # 1
+    # ./services/wakapi.nix # 2
+    # ./services/firefly-iii.nix # 3
+    # ./services/restic-server.nix # 4
     # ./services/joplin-server.nix # 5
-    ./services/croc.nix
+    # ./services/croc.nix
   ];
 
   networking.hostName = "pix"; # Define your hostname.
   # Pick only one of the below networking options.
-  networking.networkmanager.enable =
-    true; # Easiest to use and most distros use this by default.
+  networking.networkmanager.enable = true; # Easiest to use and most distros use this by default.
 
   # Set your time zone.
   time.timeZone = "Americas/Toronto";
@@ -40,7 +39,7 @@
 
   # Enable sound.
   services.pipewire = {
-    enable = true;
+    enable = false;
     pulse.enable = true;
   };
 
@@ -49,18 +48,26 @@
     isNormalUser = true;
     description = "Jonathan";
     extraGroups = [ "wheel" ]; # Enable ‘sudo’ for the user.
-    hashedPassword =
-      "$y$j9T$a50mifrxV5oU9iX2hRck1/$97yzt0kTnORzQQTbv4bc0SmLWK1YNPB38dzgDcV2e81";
+    hashedPassword = "$y$j9T$a50mifrxV5oU9iX2hRck1/$97yzt0kTnORzQQTbv4bc0SmLWK1YNPB38dzgDcV2e81";
   };
   users.mutableUsers = false;
 
   # List packages installed in system profile.
   # You can use https://search.nixos.org/ to find more packages (and options).
-  environment.systemPackages = with pkgs; [ vim croc git disko nmap ];
+  environment.systemPackages = with pkgs; [
+    vim
+    croc
+    git
+    disko
+    nmap
+  ];
 
   # Nix configuration
   nix.settings = {
-    extra-experimental-features = [ "nix-command" "flakes" ];
+    extra-experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
     accept-flake-config = true;
   };
 
@@ -80,8 +87,12 @@
     authKeyFile = "/etc/nixos/auth/tailscale";
     useRoutingFeatures = "server";
     permitCertUid = "caddy";
-    extraUpFlags =
-      [ "--advertise-exit-node" "--advertise-routes=192.168.120.64/27" "--ssh" "--qr" ];
+    extraUpFlags = [
+      "--advertise-exit-node"
+      "--advertise-routes=192.168.122.0/24"
+      "--ssh"
+      "--qr"
+    ];
   };
   fileSystems."/var/lib/tailscale" = {
     depends = [ "/data" ];
@@ -116,5 +127,5 @@
   # and migrated your data accordingly.
   #
   # For more information, see `man configuration.nix` or https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion .
-  system.stateVersion = "25.11"; # Did you read the comment?
+  system.stateVersion = "26.11"; # Did you read the comment?
 }

@@ -1,13 +1,14 @@
 {
   disko.devices = {
     disk = {
-      primary = {
+      pix-server = {
+        imageSize = "16G";
         type = "disk";
         device = "/dev/mmcblk0";
         content = {
           type = "gpt";
           partitions = {
-            boot = {
+            bootloader = {
               priority = 1;
               start = "1M";
               end = "512M";
@@ -17,6 +18,16 @@
                 format = "vfat";
                 mountpoint = "/boot/firmware";
                 mountOptions = [ "umask=0077" ];
+              };
+            };
+            boot = {
+              priority = 2;
+              start = "0";
+              end = "+512M";
+              content = {
+                type = "filesystem";
+                format = "ext4";
+                mountpoint = "/boot";
               };
             };
             root = {
@@ -29,39 +40,43 @@
                 subvolumes = {
                   # System mounts
                   "/rootfs" = {
-                    mountOptions = [ "compress=lzo" "noatime" ];
+                    mountOptions = [
+                      "compress=zstd"
+                      "noatime"
+                    ];
                     mountpoint = "/";
                   };
                   "/nix" = {
-                    mountOptions = [ "compress=lzo" "noatime" ];
+                    mountOptions = [
+                      "compress=zstd"
+                      "noatime"
+                    ];
                     mountpoint = "/nix";
                   };
                   # OS config mount
                   "/nixos" = {
-                    mountOptions = [ "compress=lzo" ];
+                    mountOptions = [ "compress=zstd" ];
                     mountpoint = "/etc/nixos";
                   };
                   # Data mounts
                   "/home" = {
-                    mountOptions = [ "compress=lzo" ];
+                    mountOptions = [ "compress=zstd" ];
                     mountpoint = "/home";
                   };
                   "/data" = {
-                    mountOptions = [ "compress=lzo" ];
+                    mountOptions = [ "compress=zstd" ];
                     mountpoint = "/data";
                   };
-                  "/data/tailscale" = { };
-                  "/data/technitium" = { };
-                  "/data/vikunja" = { };
-                  "/data/vencloud" = { };
-                  "/data/wakapi" = { };
-                  "/data/firefly-iii" = { };
-                  "/data/joplin-server" = { mountOptions = [ "umask=0660" ]; };
                   # Subvolume for the swapfile
                   "/swap" = {
                     mountpoint = "/.swap";
-                    mountOptions = [ "compress=lzo" "noatime" ];
-                    swap = { swapfile.size = "8G"; };
+                    mountOptions = [
+                      "compress=zstd"
+                      "noatime"
+                    ];
+                    swap = {
+                      swapfile.size = "8G";
+                    };
                   };
                 };
               };
