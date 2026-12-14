@@ -1,4 +1,11 @@
-{
+{ nixpkgs }: {
+  nixpkgs.hostPlatform = "aarch64-linux";
+
+  disko.imageBuilder = {
+    enableBinfmt = true;
+    pkgs = nixpkgs.legacyPackages.x86_64-linux;
+    kernelPackages = nixpkgs.legacyPackages.x86_64-linux.linuxPackages_latest;
+  };
   disko.devices = {
     disk = {
       pix-server = {
@@ -30,17 +37,11 @@
                 subvolumes = {
                   # System mounts
                   "/rootfs" = {
-                    mountOptions = [
-                      "compress=zstd"
-                      "noatime"
-                    ];
+                    mountOptions = [ "compress=zstd" "noatime" ];
                     mountpoint = "/";
                   };
                   "/nix" = {
-                    mountOptions = [
-                      "compress=zstd"
-                      "noatime"
-                    ];
+                    mountOptions = [ "compress=zstd" "noatime" ];
                     mountpoint = "/nix";
                   };
                   # OS config mount
@@ -60,13 +61,8 @@
                   # Subvolume for the swapfile
                   "/swap" = {
                     mountpoint = "/.swap";
-                    mountOptions = [
-                      "compress=zstd"
-                      "noatime"
-                    ];
-                    swap = {
-                      swapfile.size = "8G";
-                    };
+                    mountOptions = [ "compress=zstd" "noatime" ];
+                    swap = { swapfile.size = "8G"; };
                   };
                 };
               };
