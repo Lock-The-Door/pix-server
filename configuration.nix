@@ -6,14 +6,14 @@
 
 {
   imports = [
-    ./services/technitium.nix
-    ./services/vikunja.nix # 0
-    ./services/vencloud.nix # 1
-    ./services/wakapi.nix # 2
-    ./services/firefly-iii.nix # 3
-    ./services/restic-server.nix # 4
+    # ./services/technitium.nix
+    # ./services/vikunja.nix # 0
+    # ./services/vencloud.nix # 1
+    # ./services/wakapi.nix # 2
+    # ./services/firefly-iii.nix # 3
+    # ./services/restic-server.nix # 4
     # ./services/joplin-server.nix # 5
-    ./services/croc.nix
+    # ./services/croc.nix
   ];
 
   networking.hostName = "pix"; # Define your hostname.
@@ -40,7 +40,7 @@
 
   # Enable sound.
   services.pipewire = {
-    enable = true;
+    enable = false;
     pulse.enable = true;
   };
 
@@ -81,7 +81,7 @@
     useRoutingFeatures = "server";
     permitCertUid = "caddy";
     extraUpFlags =
-      [ "--advertise-exit-node" "--advertise-routes=192.168.120.64/27" "--ssh" "--qr" ];
+      [ "--advertise-exit-node" "--advertise-routes=192.168.122.0/24" "--ssh" "--qr" ];
   };
   fileSystems."/var/lib/tailscale" = {
     depends = [ "/data" ];
@@ -116,5 +116,5 @@
   # and migrated your data accordingly.
   #
   # For more information, see `man configuration.nix` or https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion .
-  system.stateVersion = "25.11"; # Did you read the comment?
+  system.stateVersion = "26.11"; # Did you read the comment?
 }

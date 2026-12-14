@@ -1,7 +1,7 @@
 {
   disko.devices = {
     disk = {
-      primary = {
+      pix-server = {
         type = "disk";
         device = "/dev/mmcblk0";
         content = {
@@ -50,13 +50,6 @@
                     mountOptions = [ "compress=lzo" ];
                     mountpoint = "/data";
                   };
-                  "/data/tailscale" = { };
-                  "/data/technitium" = { };
-                  "/data/vikunja" = { };
-                  "/data/vencloud" = { };
-                  "/data/wakapi" = { };
-                  "/data/firefly-iii" = { };
-                  "/data/joplin-server" = { mountOptions = [ "umask=0660" ]; };
                   # Subvolume for the swapfile
                   "/swap" = {
                     mountpoint = "/.swap";
