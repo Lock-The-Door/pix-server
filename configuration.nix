@@ -60,6 +60,7 @@
     git
     disko
     nmap
+    raspberrypi-eeprom
   ];
 
   # Nix configuration
@@ -69,6 +70,12 @@
       "flakes"
     ];
     accept-flake-config = true;
+    substituters = [
+      "https://nixos-raspberrypi.cachix.org"
+    ];
+    trusted-public-keys = [
+      "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
+    ];
   };
 
   # Some programs need SUID wrappers, can be configured further or are
@@ -127,5 +134,5 @@
   # and migrated your data accordingly.
   #
   # For more information, see `man configuration.nix` or https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion .
-  system.stateVersion = "26.11"; # Did you read the comment?
+  system.stateVersion = "26.05"; # Did you read the comment?
 }

@@ -2,42 +2,48 @@
   description = "My NixOS Server Configuration for a Raspberry Pi 5";
 
   inputs = {
-    nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
+    nixpkgs.url = "https://channels.nixos.org/nixos-26.05/nixexprs.tar.zst";
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
-    nixos-hardware = {
-      url = "nixos-hardware/master";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/main";
 
     # vencloud.url = "path:./pkgs/vencloud";
     # vencloud.inputs.nixpkgs.follows = "nixpkgs";
   };
 
+  nixConfig = {
+    extra-substituters = [
+      "https://nixos-raspberrypi.cachix.org"
+    ];
+    extra-trusted-public-keys = [
+      "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
+    ];
+  };
+
   outputs =
     {
-      self,
       nixpkgs,
       disko,
-      nixos-hardware,
+      nixos-raspberrypi,
       ...
     }:
     {
-      nixosModules.rpi5-cross-kernel = import ./boot/rpi5-cross-kernel.nix {
-        inherit nixpkgs nixos-hardware;
-      };
-
       nixosConfigurations = {
-        pix = nixpkgs.lib.nixosSystem {
-          system = "aarch64-linux";
+        pix = nixos-raspberrypi.lib.nixosSystemFull {
           modules = [
-            nixos-hardware.nixosModules.raspberry-pi-5
-            self.nixosModules.rpi5-cross-kernel
+            {
+              # Hardware specific configuration
+              imports = with nixos-raspberrypi.nixosModules; [
+                raspberry-pi-5.base
+                usb-gadget-ethernet
+                raspberry-pi-5.wireless
+                raspberry-pi-5.bluetooth
+              ];
+              boot.loader.raspberry-pi.bootloader = "kernel";
+            }
             ./configuration.nix
             disko.nixosModules.disko
             ./disko-config.nix
-            ./boot/rpi.nix
-
             (
               { ... }:
               {

@@ -2,13 +2,13 @@
   disko.devices = {
     disk = {
       pix-server = {
-        imageSize = "16G";
+        imageSize = "14G";
         type = "disk";
         device = "/dev/mmcblk0";
         content = {
           type = "gpt";
           partitions = {
-            bootloader = {
+            boot = {
               priority = 1;
               start = "1M";
               end = "512M";
@@ -18,16 +18,6 @@
                 format = "vfat";
                 mountpoint = "/boot/firmware";
                 mountOptions = [ "umask=0077" ];
-              };
-            };
-            boot = {
-              priority = 2;
-              start = "0";
-              end = "+512M";
-              content = {
-                type = "filesystem";
-                format = "ext4";
-                mountpoint = "/boot";
               };
             };
             root = {
