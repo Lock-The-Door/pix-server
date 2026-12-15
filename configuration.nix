@@ -18,8 +18,7 @@
 
   networking.hostName = "pix"; # Define your hostname.
   # Pick only one of the below networking options.
-  networking.networkmanager.enable =
-    true; # Easiest to use and most distros use this by default.
+  networking.networkmanager.enable = true; # Easiest to use and most distros use this by default.
 
   # Set your time zone.
   time.timeZone = "Americas/Toronto";
@@ -49,8 +48,7 @@
     isNormalUser = true;
     description = "Jonathan";
     extraGroups = [ "wheel" ]; # Enable ‘sudo’ for the user.
-    hashedPassword =
-      "$y$j9T$a50mifrxV5oU9iX2hRck1/$97yzt0kTnORzQQTbv4bc0SmLWK1YNPB38dzgDcV2e81";
+    hashedPassword = "$y$j9T$a50mifrxV5oU9iX2hRck1/$97yzt0kTnORzQQTbv4bc0SmLWK1YNPB38dzgDcV2e81";
   };
   users.mutableUsers = false;
 
@@ -67,11 +65,15 @@
 
   # Nix configuration
   nix.settings = {
-    extra-experimental-features = [ "nix-command" "flakes" ];
+    extra-experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
     accept-flake-config = true;
     substituters = [ "https://nixos-raspberrypi.cachix.org" ];
     trusted-public-keys = [
       "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
+      "nix-cache.iusearchbtw-05:gNVsGOiMNO3S9PeGegtOJtgL23ocUt4/JFQBLUvtxtI="
     ];
   };
 
