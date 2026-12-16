@@ -64,6 +64,11 @@ with lib;
               description = "Persistent data directories binded for the service";
             };
             enableSecrets = mkEnableOption "bind a secrets directory for this service";
+            systemd-sockets = mkOption {
+              type = types.listOf types.str;
+              default = [ ];
+              description = "Names of systemd services to create activation sockets for in /run/pix-service/sockets";
+            };
           };
         };
       in
@@ -155,7 +160,23 @@ with lib;
             }
           )
         );
-        config = service.config;
+
+        config = {
+          imports = [ service.config ];
+
+          # Generate systemd sockets
+          systemd.sockets = genAttrs service.systemd-sockets (socketName: {
+            wantedBy = [ "sockets.target" ];
+            socketConfig = {
+              ListenStream = "/run/pix-service/sockets/${socketName}.socket";
+              SocketMode = "0600";
+            };
+          });
+          systemd.services = genAttrs service.systemd-sockets (socketName: {
+            requires = [ "${socketName}.socket" ];
+            after = [ "${socketName}.socket" ];
+          });
+        };
       }) enabledServices;
     };
 
