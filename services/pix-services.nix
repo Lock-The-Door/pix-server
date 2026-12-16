@@ -1,6 +1,9 @@
 # Creates a generic containerized service
 { lib, config, ... }:
 with lib;
+let
+  socketNameForPort = port: "port-${toString port}.pxs";
+in
 {
   options.pixServices = {
     secretsPath = mkOption {
@@ -43,7 +46,7 @@ with lib;
             };
           };
         };
-        pixService = { name, ... }: {
+        pixService = { name, config, ... }: {
           options = {
             enable = mkEnableOption "${name} pix service";
             config = mkOption {
@@ -64,11 +67,19 @@ with lib;
               description = "Persistent data directories binded for the service";
             };
             enableSecrets = mkEnableOption "bind a secrets directory for this service";
-            systemd-sockets = mkOption {
+            systemdSockets = mkOption {
               type = types.listOf types.str;
               default = [ ];
               description = "Names of systemd services to create activation sockets for in /run/pix-service/sockets";
+              # Create sockets for socket to port mapping
+              apply =
+                merged:
+                merged
+                ++ map (mapping: socketNameForPort mapping.to) (
+                  filter (mapping: isInt mapping.to) config.portMappings
+                );
             };
+
           };
         };
       in
@@ -99,7 +110,7 @@ with lib;
                   # If it's a path (name of the socket in the pix-server folder) use as is,
                   # otherwise it's a generated socket from this module that uses a special name based on the specified port number.
                   path.subpath.normalise (
-                    "./" + (if isString mapping.to then mapping.to else "port-${mapping.to}.pxs.socket")
+                    "./" + (if isString mapping.to then mapping.to else "${socketNameForPort mapping.to}.socket")
                   )
                 }"
             ) service.portMappings
@@ -165,17 +176,29 @@ with lib;
           imports = [ service.config ];
 
           # Generate systemd sockets
-          systemd.sockets = genAttrs service.systemd-sockets (socketName: {
+          systemd.sockets = genAttrs service.systemdSockets (socketName: {
             wantedBy = [ "sockets.target" ];
             socketConfig = {
               ListenStream = "/run/pix-service/sockets/${socketName}.socket";
               SocketMode = "0600";
             };
           });
-          systemd.services = genAttrs service.systemd-sockets (socketName: {
-            requires = [ "${socketName}.socket" ];
-            after = [ "${socketName}.socket" ];
-          });
+          systemd.services = genAttrs service.systemdSockets (
+            socketName:
+            {
+              requires = [ "${socketName}.socket" ];
+              after = [ "${socketName}.socket" ];
+            }
+            // (
+              let
+                port = match "^port-([0-9]+)\\.pxs$" socketName;
+              in
+              optionalAttrs (!(isNull port)) {
+                # For generated proxy mappings
+                serviceConfig.ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${head port}";
+              }
+            )
+          );
         };
       }) enabledServices;
     };
