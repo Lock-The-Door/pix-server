@@ -1,0 +1,67 @@
+--- a/packages/server/src/config.ts
++++ b/packages/server/src/config.ts
+@@ -185,6 +185,7 @@
+ 	runningInDocker_ = !!env.RUNNING_IN_DOCKER;
+ 
+ 	const rootDir = pathUtils.dirname(__dirname);
++	const stateDir = process.env.JOPLIN_STATE_DIR || process.env.STATE_DIRECTORY || process.cwd();
+ 	const stripePublicConfig = loadStripeConfig(envType === Env.BuildTypes ? Env.Dev : envType, `${rootDir}/stripeConfig.json`);
+ 	const appName = env.APP_NAME;
+ 	const viewDir = `${rootDir}/src/views`;
+@@ -209,9 +210,9 @@
+ 		viewDir: viewDir,
+ 		assetsDir: assetsDir,
+ 		layoutDir: `${viewDir}/layouts`,
+-		tempDir: `${rootDir}/temp`,
+-		resourceDir: `${rootDir}/resource`,
+-		logDir: `${rootDir}/logs`,
++		tempDir: process.env.JOPLIN_TEMP_DIR || `${stateDir}/temp`,
++		resourceDir: process.env.JOPLIN_RESOURCE_DIR || `${stateDir}/resource`,
++		logDir: process.env.JOPLIN_LOG_DIR || process.env.LOGS_DIRECTORY || `${stateDir}/logs`,
+ 		database: dbConfig,
+ 		databaseSlave: env.DB_USE_SLAVE ? databaseConfigFromEnv(runningInDocker_, env, true) : dbConfig,
+ 		mailer: mailerConfigFromEnv(env),
+--- a/packages/server/src/db.ts
++++ b/packages/server/src/db.ts
+@@ -1,6 +1,5 @@
+ import { knex, Knex } from 'knex';
+ import { DatabaseConfig, DatabaseConfigClient } from './utils/types';
+-import * as pathUtils from 'path';
+ import time from '@joplin/lib/time';
+ import Logger from '@joplin/utils/Logger';
+ import { databaseSchema } from './services/database/types';
+@@ -33,7 +32,7 @@
+ export const SqliteMaxVariableNum = 999;
+ 
+ const migrationDir = `${__dirname}/migrations`;
+-export const sqliteDefaultDir = pathUtils.dirname(__dirname);
++export const sqliteDefaultDir = process.env.JOPLIN_STATE_DIR || process.env.STATE_DIRECTORY || process.cwd();
+ 
+ export const defaultAdminEmail = 'admin@localhost';
+ 
+--- a/packages/server/src/routes/default.ts
++++ b/packages/server/src/routes/default.ts
+@@ -11,7 +11,8 @@
+ import { hasOwnProperty } from '@joplin/utils/object';
+ import { toForwardSlashes } from '@joplin/utils/path';
+ 
+-const publicDir = `${dirname(dirname(__dirname))}/public`;
++const packageDir = dirname(dirname(__dirname));
++const publicDir = `${packageDir}/public`;
+ 
+ interface PathToFileMap {
+ 	[path: string]: string;
+@@ -40,11 +41,11 @@
+ 	let localPath = toForwardSlashes(normalize(path));
+ 	if (localPath.indexOf('..') >= 0) throw new ErrorNotFound(`Cannot resolve path: ${path}`);
+ 
+-	if (hasOwnProperty(pathToFileMap, path)) return pathToFileMap[path];
++	if (hasOwnProperty(pathToFileMap, path)) return `${packageDir}/${pathToFileMap[path]}`;
+ 
+ 	// For now a bit of a hack to load FontAwesome fonts.
+ 	if (localPath.indexOf('css/fontawesome/webfonts/fa-') === 0) {
+-		localPath = `node_modules/@fortawesome/fontawesome-free/${localPath.substring(16)}`;
++		localPath = `${packageDir}/node_modules/@fortawesome/fontawesome-free/${localPath.substring(16)}`;
+ 	} else {
+ 		localPath = `${publicDir}/${localPath}`;
+ 	}
