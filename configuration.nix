@@ -6,11 +6,12 @@
 
 {
   imports = [
+    ./services/test.nix
     ./services/technitium.nix
     # ./services/vikunja.nix # 0
     # ./services/vencloud.nix # 1
     # ./services/wakapi.nix # 2
-    # ./services/firefly-iii.nix # 3
+    ./services/firefly-iii.nix # 3
     # ./services/restic-server.nix # 4
     # ./services/joplin-server.nix # 5
     # ./services/croc.nix
