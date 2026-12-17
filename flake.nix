@@ -18,26 +18,33 @@
     ];
   };
 
-  outputs = { nixpkgs, nixos-raspberrypi, disko, ... }: {
-    nixosConfigurations = {
-      pix = nixos-raspberrypi.lib.nixosSystemFull {
-        modules = [
-          (import ./boot/rpi.nix { inherit nixos-raspberrypi; })
-          ./configuration.nix
-          disko.nixosModules.disko
-          (import ./disko-config.nix { inherit nixpkgs; })
-        ];
-      };
-      pix-x86 = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        modules = [
-          ./hardware-configuration.nix
-          ./configuration.nix
-          disko.nixosModules.disko
-          ./disko-config-efi.nix
-          ./boot/x86.nix
-        ];
+  outputs =
+    {
+      nixpkgs,
+      nixos-raspberrypi,
+      disko,
+      ...
+    }:
+    {
+      nixosConfigurations = {
+        pix = nixos-raspberrypi.lib.nixosSystemFull {
+          modules = [
+            (import ./boot/rpi.nix { inherit nixos-raspberrypi; })
+            ./configuration.nix
+            disko.nixosModules.disko
+            (import ./disko-config.nix { inherit nixpkgs; })
+          ];
+        };
+        pix-x86 = nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          modules = [
+            ./hardware-configuration.nix
+            ./configuration.nix
+            disko.nixosModules.disko
+            ./disko-config-efi.nix
+            ./boot/x86.nix
+          ];
+        };
       };
     };
-  };
 }

@@ -6,6 +6,7 @@
 
 {
   imports = [
+    ./services
     ./services/test.nix
     ./services/technitium.nix
     # ./services/vikunja.nix # 0
@@ -113,6 +114,9 @@
     internalInterfaces = [ "ve-+" ];
     externalInterface = "end0";
   };
+
+  # pix services
+  pixServices.services.joplin-server.enable = true;
 
   # Enable the OpenSSH daemon.
   # services.openssh.enable = true;

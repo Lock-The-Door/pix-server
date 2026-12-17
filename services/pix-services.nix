@@ -18,6 +18,7 @@ in
             protocol = mkOption {
               type = types.enum [
                 "tcp"
+                "tls-terminated-tcp"
                 "http"
                 "https"
               ];

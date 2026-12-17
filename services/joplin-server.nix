@@ -1,24 +1,36 @@
 { ... }: {
   imports = [
     ./pix-services.nix
-    ../pkgs/joplin-server/module.nix
   ];
 
   pixServices.services.joplin-server = {
     config = { ... }: {
+      imports = [
+        ../pkgs/joplin-server/module.nix
+      ];
+
       services.joplin-server = {
         enable = true;
-        baseUrl = "joplin.pug-squeaker.ts.net";
+        baseUrl = "https://joplin-server.pug-squeaker.ts.net";
         settings = {
-          SIGNUP_ENABLED = true;
+          MAX_TIME_DRIFT = 0;
         };
       };
 
+      nixpkgs.config.allowUnfree = true;
       system.stateVersion = "26.05";
     };
 
-    portMappings = {
-      to = 22300;
-    };
+    dataDirs = [ "/var/lib/postgresql" ];
+
+    portMappings = [
+      {
+        from = {
+          protocol = "tls-terminated-tcp";
+          port = 443;
+        };
+        to = 22300;
+      }
+    ];
   };
 }
