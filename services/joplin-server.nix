@@ -6,7 +6,7 @@
   pixServices.services.joplin-server = {
     config = { ... }: {
       imports = [
-        ../pkgs/joplin-server/module.nix
+        ../pkgs/joplin-server
       ];
 
       services.joplin-server = {
