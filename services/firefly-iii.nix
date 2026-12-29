@@ -33,6 +33,7 @@ in
               php_fastcgi unix//run/phpfpm/firefly-iii-data-importer.sock {
                 rewrite /index.php/{path}
                 capture_stderr
+                env REMOTE_ADDR {client_ip}
               }
               file_server @static
             }
@@ -44,6 +45,7 @@ in
               php_fastcgi unix//run/phpfpm/firefly-iii.sock {
                 rewrite /index.php/{path}
                 capture_stderr
+                env REMOTE_ADDR {client_ip}
               }
               file_server @static
             }
