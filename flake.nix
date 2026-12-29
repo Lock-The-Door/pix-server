@@ -6,9 +6,6 @@
     nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/main";
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
-
-    # vencloud.url = "path:./pkgs/vencloud";
-    # vencloud.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   nixConfig = {

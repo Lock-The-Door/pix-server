@@ -60,7 +60,22 @@ in
             };
             networking = {
               enable = mkEnableOption "outbound internet access via proxy";
-              tunnelEnable = mkEnableOption "outbound internet access via tunnel interface connecting to the proxy";
+              tcpProxyEnable = mkEnableOption "configures a tcp link listening on 127.0.0.85:8855 connecting to the proxy's socket";
+              # tunnelEnable = mkEnableOption "outbound internet access via tunnel interface connecting to the proxy";
+              proxyType = mkOption {
+                type = types.enum [
+                  "auto"
+                  "proxy"
+                  "socks"
+                ];
+                description = "The type of proxy that the 3proxy instance should host";
+                default = "auto";
+              };
+              targets = mkOption {
+                type = types.listOf types.str;
+                description = "The list of allowed targets (ips or hostnames) that this service is allowed to access";
+              };
+              unrestrictedNetworking = mkEnableOption "Allows fully unrestricted outbound access to the internet. Target list is ignored when this option is enabled";
             };
             dataDirs = mkOption {
               type = types.listOf types.path;
@@ -80,7 +95,6 @@ in
                   filter (mapping: isInt mapping.to) config.portMappings
                 );
             };
-
           };
         };
       in
@@ -119,6 +133,36 @@ in
         }) enabledServices;
       };
 
+      # Outbound networking via socket proxy
+      services._3proxy = {
+        enable = true;
+        services = mapAttrsToList (name: service: {
+          type = service.networking.proxyType;
+          auth = [ "iponly" ];
+          bindAddress = "unix:/var/lib/3proxy/${name}.pxs.socket";
+          maxConnections = 32;
+          acl = [
+            {
+              targets = service.networking.targets;
+              rule = "allow";
+            }
+            (mkIf (!service.networking.unrestrictedNetworking) {
+              rule = "deny";
+            })
+          ];
+        }) (filterAttrs (_: service: service.networking.enable) enabledServices);
+      };
+      systemd.services."3proxy" =
+        let
+          containerNames = map (name: "container@${name}.service") (
+            attrNames (filterAttrs (_: service: service.networking.enable) enabledServices)
+          );
+        in
+        {
+          before = containerNames;
+          requiredBy = containerNames;
+        };
+
       # Setting up directories to for bind mounting
       systemd.tmpfiles.rules = flatten (
         attrValues (
@@ -154,6 +198,10 @@ in
           "/run/pix-service/secrets:idmap" = mkIf service.enableSecrets {
             hostPath = "${cfg.secretsPath}/${name}";
           };
+          "/run/pix-service/outbound.pxs.socket:idmap" = mkIf service.networking.enable {
+            hostPath = "/var/lib/3proxy/${name}.pxs.socket";
+            isReadOnly = false;
+          };
         }
         # If one persistent data directory is specified, bind the root of the service's data folder to it
         // optionalAttrs (dataDirCount.${name} == 1) {
@@ -173,34 +221,65 @@ in
           )
         );
 
-        config = {
-          imports = [ service.config ];
+        config =
+          let
+            tcpProxyName = "pix-service-tcp-proxy";
+          in
+          {
+            imports = [ service.config ];
 
-          # Generate systemd sockets
-          systemd.sockets = genAttrs service.systemdSockets (socketName: {
-            wantedBy = [ "sockets.target" ];
-            socketConfig = {
-              ListenStream = "/run/pix-service/sockets/${socketName}.socket";
-              SocketMode = "0600";
-            };
-          });
-          systemd.services = genAttrs service.systemdSockets (
-            socketName:
-            {
-              requires = [ "${socketName}.socket" ];
-              after = [ "${socketName}.socket" ];
-            }
-            // (
-              let
-                port = match "^port-([0-9]+)\\.pxs$" socketName;
-              in
-              optionalAttrs (!(isNull port)) {
-                # For generated proxy mappings
-                serviceConfig.ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${head port}";
-              }
-            )
-          );
-        };
+            systemd.sockets = (
+              # Generate inbound sockets
+              (genAttrs service.systemdSockets (socketName: {
+                wantedBy = [ "sockets.target" ];
+                socketConfig = {
+                  ListenStream = "/run/pix-service/sockets/${socketName}.socket";
+                  SocketMode = "0600";
+                };
+              }))
+              //
+                # Generate outbound sockets if tcp proxying is enabled
+                (optionalAttrs service.networking.tcpProxyEnable {
+                  ${tcpProxyName} = {
+                    wantedBy = [ "sockets.target" ];
+                    socketConfig = {
+                      ListenStream = "127.0.0.85:8855";
+                    };
+                  };
+                })
+            );
+            systemd.services = (
+              # Auto-configured port-socket mapping
+              genAttrs service.systemdSockets (
+                socketName:
+                {
+                  requires = [ "${socketName}.socket" ];
+                  after = [ "${socketName}.socket" ];
+                }
+                // (
+                  let
+                    port = match "^port-([0-9]+)\\.pxs$" socketName;
+                  in
+                  optionalAttrs (!(isNull port)) {
+                    # For generated proxy mappings
+                    serviceConfig.ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${head port}";
+                  }
+                )
+              )
+              //
+                # Create a tcp proxy to the socket proxy if enabled
+                optionalAttrs service.networking.tcpProxyEnable {
+                  ${tcpProxyName} = {
+                    requires = [ "${tcpProxyName}.socket" ];
+                    after = [ "${tcpProxyName}.socket" ];
+                    serviceConfig.ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd /run/pix-service/outbound.pxs.socket";
+                  };
+                }
+            );
+
+            # Set env variables for proxy
+            networking.proxy.default = mkIf service.networking.tcpProxyEnable "http://127.0.0.85:8855";
+          };
       }) enabledServices;
     };
 

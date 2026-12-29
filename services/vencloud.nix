@@ -1,52 +1,50 @@
-{ pkgs, vencloud, ... }: {
-  nixpkgs.overlays = [
-    (final: prev: { vencloud = vencloud.packages.${final.system}.default; })
-  ];
+{ ... }: {
+  imports = [ ./pix-services.nix ];
 
-  services.caddy.virtualHosts."pix.pug-squeaker.ts.net:8012" = {
-    extraConfig = "reverse_proxy 192.168.69.1:8080";
-  };
-  networking.firewall.allowedTCPPorts = [ 8012 ];
-
-  containers.vencloud = {
-    # Default container options
-    autoStart = true;
-    ephemeral = true;
-    privateNetwork = true;
-    privateUsers = "pick";
-
-    hostAddress = "192.168.67.1";
-    localAddress = "192.168.69.1";
+  pixServices.services.vencloud = {
 
     config = { ... }: {
-      imports = [ vencloud.nixosModules.vencloud ];
-      nixpkgs.pkgs = pkgs;
+      imports = [ ../pkgs/vencloud ];
 
-      networking.firewall.allowedTCPPorts = [ 8080 ];
       services.vencloud = {
         enable = true;
         allowedUsers = [ 374284798820352000 ];
         proxyHeader = "X-Forwarded-For";
-        environmentFiles = [ "/run/secrets/vencloud.env" ];
+        environmentFiles = [ "/run/pix-service/secrets/vencloud.env" ];
       };
 
       services.redis.servers."" = {
         enable = true;
-        save = [ [ 300 1 ] [ 60 10 ] ];
+        save = [
+          [
+            300
+            1
+          ]
+          [
+            60
+            10
+          ]
+        ];
         unixSocket = null;
       };
 
       system.stateVersion = "25.11";
     };
 
-    bindMounts = {
-      "/run/secrets/vencloud.env:idmap" = {
-        hostPath = "/etc/nixos/auth/vencloud.env";
-      };
-      "/var/lib/redis:idmap" = {
-        hostPath = "/data/vencloud";
-        isReadOnly = false;
-      };
+    enableSecrets = true;
+    dataDirs = [ "/var/lib/redis" ];
+
+    portMappings = [
+      {
+        to = 8080;
+      }
+    ];
+
+    networking = {
+      enable = true;
+      tcpProxyEnable = true;
+      proxyType = "proxy";
+      targets = [ "discord.com" ];
     };
   };
 }

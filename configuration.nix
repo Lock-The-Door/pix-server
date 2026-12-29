@@ -116,7 +116,10 @@
   };
 
   # pix services
-  pixServices.services.joplin-server.enable = true;
+  pixServices.services = {
+    joplin-server.enable = true;
+    vencloud.enable = true;
+  };
 
   # Enable the OpenSSH daemon.
   # services.openssh.enable = true;
