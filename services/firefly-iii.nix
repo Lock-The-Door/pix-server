@@ -56,7 +56,7 @@ in
         settings = {
           APP_ENV = "production";
           APP_URL = fireflyUrl;
-          APP_KEY_FILE = "/run/pix-service/secrets/app_key";
+          APP_KEY_FILE = "/run/credentials/firefly-iii-setup.service/app_key";
           TZ = "America/Toronto";
           COOKIE_SECURE = "true";
           ENABLE_EXTERNAL_MAP = "true";
@@ -83,6 +83,10 @@ in
       };
 
       services.phpfpm.pools.firefly-iii.phpEnv = config.networking.proxy.envVars;
+
+      systemd.services.firefly-iii-setup.serviceConfig.LoadCredential = [
+        "app_key:/run/pix-service/secrets/app_key"
+      ];
 
       system.stateVersion = "25.11";
     };
