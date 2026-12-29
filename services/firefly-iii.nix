@@ -15,11 +15,12 @@ in
         globalConfig = ''
           auto_https off
           servers {
-            trusted_proxies static private_ranges
+            trusted_proxies_unix
           }
         '';
         extraConfig = ''
           :80 {
+            bind fd/3 127.0.0.1
             encode
 
             @phpPath path_regexp phpPath ^/.+\.php(/?.*)$
@@ -92,9 +93,11 @@ in
       "/var/lib/firefly-iii/storage/upload"
     ];
 
+    systemdSockets = [ "caddy" ];
+
     portMappings = [
       {
-        to = 80;
+        to = "caddy.socket";
       }
     ];
 
