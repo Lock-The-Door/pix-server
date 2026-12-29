@@ -9,13 +9,7 @@
     ./services
     ./services/test.nix
     ./services/technitium.nix
-    # ./services/vikunja.nix # 0
-    # ./services/vencloud.nix # 1
-    # ./services/wakapi.nix # 2
-    ./services/firefly-iii.nix # 3
     # ./services/restic-server.nix # 4
-    # ./services/joplin-server.nix # 5
-    # ./services/croc.nix
   ];
 
   networking.hostName = "pix"; # Define your hostname.
@@ -119,6 +113,10 @@
   pixServices.services = {
     joplin-server.enable = true;
     vencloud.enable = true;
+    vikunja.enable = true;
+    wakapi.enable = true;
+    croc.enable = true;
+    firefly-iii.enable = true;
   };
 
   # Enable the OpenSSH daemon.

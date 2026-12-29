@@ -222,6 +222,7 @@ in
         );
 
         config =
+          { config, ... }:
           let
             tcpProxyName = "pix-service-tcp-proxy";
           in
@@ -279,6 +280,7 @@ in
 
             # Set env variables for proxy
             networking.proxy.default = mkIf service.networking.tcpProxyEnable "http://127.0.0.85:8855";
+            systemd.globalEnvironment = mkIf service.networking.tcpProxyEnable config.networking.proxy.envVars;
           };
       }) enabledServices;
     };

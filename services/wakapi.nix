@@ -1,36 +1,21 @@
 { ... }: {
-  services.caddy.virtualHosts."pix.pug-squeaker.ts.net:3000" = {
-    extraConfig = "reverse_proxy 192.168.69.2:3000";
-  };
-  networking.firewall.allowedTCPPorts = [ 3000 ];
+  imports = [ ./pix-services.nix ];
 
-  containers.wakapi = {
-    # Default container options
-    autoStart = true;
-    ephemeral = true;
-    privateNetwork = true;
-    privateUsers = "pick";
-
-    hostAddress = "192.168.67.2";
-    localAddress = "192.168.69.2";
-
+  pixServices.services.wakapi = {
     config = { ... }: {
-      networking.firewall.allowedTCPPorts = [ 3000 ];
       services.wakapi = {
         enable = true;
-        passwordSaltFile = "/run/secrets/wakapi/password_pepper.env";
+        environmentFiles = [ "/run/pix-service/secrets/password_pepper.env" ];
         settings = {
           server = {
-            listen_ipv4 = "-";
-            listen_ipv6 = "::";
-            public_url = "https://pix.pug-squeaker.ts.net:3000";
+            public_url = "https://wakapi.pug-squeaker.ts.net";
           };
           app = { leaderboard_enabled = false; };
           security = {
             allow_signup = false;
             disable_frontpage = true;
             insecure_cookies = false;
-            trust_reverse_proxy_ips = "192.168.102.10";
+            trust_reverse_proxy_ips = "127.0.0.1";
           };
           db = {
             name = "/var/lib/wakapi/wakapi.db";
@@ -42,12 +27,23 @@
       system.stateVersion = "25.11";
     };
 
-    bindMounts = {
-      "/run/secrets/wakapi:idmap" = { hostPath = "/etc/nixos/auth/wakapi"; };
-      "/var/lib/private/wakapi:idmap" = {
-        hostPath = "/data/wakapi";
-        isReadOnly = false;
-      };
+    enableSecrets = true;
+    dataDirs = [ "/var/lib/private/wakapi" ];
+
+    portMappings = [
+      {
+        to = 3000;
+      }
+    ];
+
+    networking = {
+      enable = true;
+      tcpProxyEnable = true;
+      proxyType = "proxy";
+      targets = [
+        "wakatime.com"
+        "*.wakatime.com"
+      ];
     };
   };
 }

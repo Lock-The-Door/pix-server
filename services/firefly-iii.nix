@@ -1,22 +1,11 @@
-let fireflyUrl = "https://pix.pug-squeaker.ts.net:8024";
-in { pkgs, ... }: {
-  services.caddy.virtualHosts."pix.pug-squeaker.ts.net:8024" = {
-    extraConfig = "reverse_proxy 192.168.69.3:80";
-  };
-  networking.firewall.allowedTCPPorts = [ 8024 ];
+let
+  fireflyUrl = "https://firefly-iii.pug-squeaker.ts.net";
+in
+{ ... }: {
+  imports = [ ./pix-services.nix ];
 
-  containers.firefly-iii = {
-    # Default container options
-    autoStart = true;
-    ephemeral = true;
-    privateNetwork = true;
-    privateUsers = "pick";
-
-    hostAddress = "192.168.67.3";
-    localAddress = "192.168.69.3";
-
-    config = { ... }: {
-      networking.firewall.allowedTCPPorts = [ 80 ];
+  pixServices.services.firefly-iii = {
+    config = { config, pkgs, ... }: {
       i18n.defaultLocale = "en_CA.UTF-8";
       i18n.extraLocales = [ "en_US.UTF-8/UTF-8" ];
 
@@ -24,8 +13,9 @@ in { pkgs, ... }: {
         enable = true;
         group = "firefly-iii";
         globalConfig = ''
+          auto_https off
           servers {
-          	trusted_proxies static private_ranges
+            trusted_proxies static private_ranges
           }
         '';
         extraConfig = ''
@@ -47,7 +37,7 @@ in { pkgs, ... }: {
             }
 
             handle {
-             	root * ${pkgs.firefly-iii}/public
+              root * ${pkgs.firefly-iii}/public
               redir @phpPath /{re.phpPath.1} 308
 
               php_fastcgi unix//run/phpfpm/firefly-iii.sock {
@@ -65,7 +55,7 @@ in { pkgs, ... }: {
         settings = {
           APP_ENV = "production";
           APP_URL = fireflyUrl;
-          APP_KEY_FILE = "/run/secrets/firefly-iii";
+          APP_KEY_FILE = "/run/pix-service/secrets/app_key";
           TZ = "America/Toronto";
           COOKIE_SECURE = "true";
           ENABLE_EXTERNAL_MAP = "true";
@@ -78,45 +68,41 @@ in { pkgs, ... }: {
           TRUSTED_PROXIES = "*";
         };
       };
+
       services.firefly-iii-data-importer = {
         enable = true;
         group = "firefly-iii";
         settings = {
-          FIREFLY_III_URL = fireflyUrl;
+          FIREFLY_III_URL = "http://127.0.0.1";
+          VANITY_URL = fireflyUrl;
           APP_ENV = "production";
           TZ = "America/Toronto";
           TRUSTED_PROXIES = "*";
         };
       };
 
-      fileSystems."/var/lib/firefly-iii/storage/database" = {
-        depends = [ "/run/firefly-iii-data" ];
-        device = "/run/firefly-iii-data/database";
-        fsType = "none";
-        options = [ "bind" ];
-      };
-      fileSystems."/var/lib/firefly-iii/storage/upload" = {
-        depends = [ "/run/firefly-iii-data" ];
-        device = "/run/firefly-iii-data/upload";
-        fsType = "none";
-        options = [ "bind" ];
-      };
-      systemd.tmpfiles.rules = [
-        "d /run/firefly-iii-data/database 0700 firefly-iii firefly-iii"
-        "d /run/firefly-iii-data/upload 0700 firefly-iii firefly-iii"
-      ];
+      services.phpfpm.pools.firefly-iii.phpEnv = config.networking.proxy.envVars;
 
       system.stateVersion = "25.11";
     };
 
-    bindMounts = {
-      "/run/secrets/firefly-iii:idmap" = {
-        hostPath = "/etc/nixos/auth/firefly-iii";
-      };
-      "/run/firefly-iii-data:idmap" = {
-        hostPath = "/data/firefly-iii";
-        isReadOnly = false;
-      };
+    enableSecrets = true;
+    dataDirs = [
+      "/var/lib/firefly-iii/storage/database"
+      "/var/lib/firefly-iii/storage/upload"
+    ];
+
+    portMappings = [
+      {
+        to = 80;
+      }
+    ];
+
+    networking = {
+      enable = true;
+      tcpProxyEnable = true;
+      proxyType = "proxy";
+      targets = [ "ff3exchangerates.z6.web.core.windows.net" ];
     };
   };
 }
