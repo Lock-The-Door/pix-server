@@ -175,7 +175,7 @@ in
             ++ optionals (dataDirCount.${name} > 0) [ "d /data/${name} 0700 root root" ]
             ++ optionals (dataDirCount.${name} > 1) (
               # Create sub directories if we need multiple data directories based on the trailing name of the path we map to
-              map (dir: "d '/data/${name}/${baseNameOf dir}' root root") service.dataDirs
+              map (dir: "d '/data/${name}/${baseNameOf dir}' 0700 root root") service.dataDirs
             )
           ) enabledServices
         )
